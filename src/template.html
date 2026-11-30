@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Калкулатор – металообработка</title>
+<meta name="theme-color" content="#2A2E52">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Калкулатор">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232A2E52'/%3E%3Ctext x='32' y='44' font-family='Arial' font-size='34' font-weight='700' fill='%23fff' text-anchor='middle'%3E%E2%82%AC%3C/text%3E%3C/svg%3E">
+<style>
+  :root{--dark:#2A2E52;--acc:#5F66AE;--grey:#6B7375;--line:#D5D9DA;--soft:#F6F7F7;--bg:#ECEEEE;--err:#B3261E;--warn:#8A5A00;--warnbg:#FFF6E0;--ok:#1E6B3A}
+  *{box-sizing:border-box}
+  body{margin:0;font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--dark)}
+  header{position:sticky;top:0;z-index:20;background:var(--dark);color:#fff;border-bottom:3px solid var(--acc)}
+  .bar{max-width:1320px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .bar h1{font-size:16px;margin:0;font-weight:600;white-space:nowrap}
+  .bar h1 small{color:#B9C0C1;font-weight:400;margin-left:6px}
+  nav{display:flex;gap:4px;margin-left:14px;flex:1}
+  nav button{background:transparent;color:#C9CDE6;border:none;padding:7px 12px;border-radius:7px;font-weight:600}
+  nav button.on{background:rgba(255,255,255,.12);color:#fff}
+  nav button:hover{color:#fff}
+  .sync{font-size:12px;color:#B9C0C1;white-space:nowrap}
+  .sync b{font-weight:600;color:#fff}
+  button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid transparent;padding:8px 14px;font-weight:600}
+  .primary{background:var(--acc);color:#fff}
+  .primary:hover{filter:brightness(1.07)}
+  .ghost{background:transparent;color:#fff;border-color:#5b6280}
+  .ghost:hover{background:#363b66}
+  .ghost.warn,.small.warn{border-color:var(--err);color:var(--err)}
+  .ghost.warn{color:#FFB4AB;border-color:#FFB4AB}
+  main{max-width:1320px;margin:16px auto 60px;padding:0 16px}
+  .view{display:none}.view.on{display:block}
+  .layout{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:14px;align-items:start}
+  .col{display:grid;gap:14px;min-width:0}
+  .side{position:sticky;top:72px;display:grid;gap:14px}
+  .card{background:#fff;border-radius:12px;padding:16px 18px;box-shadow:0 1px 2px rgba(0,0,0,.06);min-width:0}
+  .card h2{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--acc);margin:0 0 12px;display:flex;align-items:center;gap:10px}
+  .card h2 .sp{flex:1}
+  .card h2 .tag{font-size:11px;letter-spacing:0;text-transform:none;color:var(--grey);font-weight:500}
+  .grid{display:grid;gap:10px 12px}
+  .g6{grid-template-columns:110px 120px 1fr 1fr 150px}
+  .g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .g5{grid-template-columns:repeat(5,minmax(0,1fr))}
+  label{display:block;font-size:12px;color:var(--grey);margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  input,textarea,select{font:inherit;color:var(--dark);width:100%;padding:7px 9px;border:1px solid var(--line);border-radius:7px;background:#fff;min-width:0}
+  input::placeholder{color:#9AA1A3}
+  input:focus,textarea:focus,select:focus{outline:2px solid rgba(95,102,174,.3);border-color:var(--acc)}
+  input.n{text-align:right}
+  input[type=checkbox]{width:auto;accent-color:var(--acc);transform:scale(1.15);margin:0 6px 0 0}
+  .chk{display:flex;align-items:center;font-size:13px;color:var(--dark);margin:0;white-space:normal;cursor:pointer}
+  .bad{border-color:var(--err)!important;background:#fdf3f2}
+  .small{padding:5px 10px;font-size:13px;border-radius:7px;background:var(--soft);border-color:var(--line);color:var(--dark);font-weight:500}
+  .small:hover{background:#eceff0}
+  table{width:100%;border-collapse:collapse}
+  thead th{background:var(--dark);color:#fff;font-size:12px;font-weight:600;padding:8px 6px;text-align:left;white-space:nowrap}
+  thead th:first-child{border-radius:7px 0 0 7px}
+  thead th:last-child{border-radius:0 7px 7px 0}
+  th.r,td.r{text-align:right}
+  tbody tr:nth-child(even){background:var(--soft)}
+  tbody td{padding:5px 4px;vertical-align:middle;border-bottom:1px solid #eef0f0}
+  td.idx{color:var(--grey);text-align:center;width:34px;font-size:13px}
+  td.out{font-weight:600;white-space:nowrap;text-align:right;padding-right:8px}
+  td.act{width:1%;white-space:nowrap;text-align:right}
+  .ib{background:none;border:none;padding:5px 6px;color:var(--grey);font-size:15px;border-radius:6px;font-weight:400}
+  .ib:hover{background:#e6e9ea;color:var(--dark)}
+  .ib.del:hover{color:var(--err);background:#fbeceb}
+  .addrow{margin-top:10px;width:100%;border:1.5px dashed var(--line);background:#fff;color:var(--grey);padding:8px;font-weight:600}
+  .addrow:hover{border-color:var(--acc);color:var(--acc)}
+  .hint{font-size:12px;color:var(--grey);margin-top:8px}
+  .blank{border:1px solid var(--line);border-radius:10px;padding:10px 12px 12px;margin-bottom:10px;background:#fcfcfd}
+  .blank .top{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+  .blank .top b{font-size:13px}
+  .blank .top .sp{flex:1}
+  .bgrid{display:grid;grid-template-columns:2fr 1.4fr 1fr 1fr 1fr .8fr;gap:8px 10px}
+  .bgrid2{display:grid;grid-template-columns:1fr 1fr 1fr 1.3fr 1.4fr;gap:8px 10px;margin-top:8px;align-items:end}
+  .outbox{background:var(--soft);border-radius:7px;padding:7px 9px;font-weight:600;text-align:right;white-space:nowrap}
+  .outbox small{font-weight:400;color:var(--grey)}
+  /* results */
+  .big{background:var(--dark);color:#fff;border-radius:12px;padding:16px 18px}
+  .big .lbl{font-size:12px;color:#B9C0E6;text-transform:uppercase;letter-spacing:.06em}
+  .big .val{font-size:30px;font-weight:700;margin:2px 0 8px;font-variant-numeric:tabular-nums}
+  .big .row{display:flex;justify-content:space-between;font-size:13px;color:#DADDF0;padding:3px 0;border-top:1px solid rgba(255,255,255,.1)}
+  .big .row b{color:#fff;font-variant-numeric:tabular-nums}
+  .bd td{padding:6px 4px;font-variant-numeric:tabular-nums}
+  .bd td.r{white-space:nowrap}
+  .bd tr.sub td{font-weight:600;border-top:2px solid var(--line)}
+  .bd tr.tot td{font-weight:700;color:#fff;background:var(--acc)}
+  .bd tr.tot td:first-child{border-radius:7px 0 0 7px}.bd tr.tot td:last-child{border-radius:0 7px 7px 0}
+  .bd tbody tr:nth-child(even){background:none}
+  .pct{color:var(--grey);font-size:12px}
+  .offer .line{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid var(--line)}
+  .offer .line b{font-size:16px;font-variant-numeric:tabular-nums}
+  .offer .line span{color:var(--grey);font-size:13px}
+  .offer .btns{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+  .warns{background:var(--warnbg);color:var(--warn);border-radius:10px;padding:10px 14px;font-size:13px}
+  .warns ul{margin:4px 0 0;padding-left:18px}
+  .breaks td,.breaks th{font-variant-numeric:tabular-nums}
+  .breaks tr.cur td{font-weight:700;color:var(--acc)}
+  .meta{font-size:12px;color:var(--grey);display:flex;gap:14px;flex-wrap:wrap;margin-top:8px}
+  .state{font-size:12px;padding:3px 8px;border-radius:20px;background:var(--soft);color:var(--grey)}
+  .state.dirty{background:var(--warnbg);color:var(--warn)}
+  .state.saved{background:#E7F4EC;color:var(--ok)}
+  .toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .toolbar .sp{flex:1}
+  .sgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 14px}
+  .note{font-size:12px;color:var(--grey);background:var(--soft);border-radius:8px;padding:8px 10px;margin-top:10px}
+  .msg{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--dark);color:#fff;padding:10px 16px;border-radius:9px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw;z-index:50}
+  .msg.on{opacity:1}
+  .modal{position:fixed;inset:0;background:rgba(20,22,40,.45);display:none;align-items:center;justify-content:center;z-index:60;padding:16px}
+  .modal.on{display:flex}
+  .modal .box{background:#fff;border-radius:12px;padding:18px;max-width:560px;width:100%}
+  .modal textarea{height:120px;font-family:ui-monospace,Consolas,monospace;font-size:12px}
+  .empty{color:var(--grey);text-align:center;padding:24px}
+  body.locked{overflow:hidden}
+  #login[hidden],#login [hidden]{display:none!important}
+  #login{position:fixed;inset:0;z-index:100;background:var(--dark);display:flex;align-items:center;justify-content:center;padding:16px}
+  #login .lbox{background:#fff;border-radius:14px;padding:26px 24px;width:100%;max-width:380px;box-shadow:0 10px 40px rgba(0,0,0,.3)}
+  #login h2{margin:0 0 4px;font-size:20px}
+  #login p{margin:0 0 16px;color:var(--grey);font-size:13px}
+  #login form{display:grid;gap:10px}
+  #login button.primary{padding:10px;font-size:15px}
+  #login .lmsg{background:#fdf3f2;color:var(--err);border-radius:8px;padding:8px 10px;font-size:13px;margin-bottom:10px}
+  #login .link{background:none;border:none;color:var(--acc);font-weight:500;padding:4px 0;font-size:13px;justify-self:start}
+  @media (max-width:1100px){ .layout{grid-template-columns:1fr} .side{position:static} }
+  @media (max-width:760px){
+    .g6,.g4,.g5,.sgrid{grid-template-columns:1fr 1fr}
+    .bgrid,.bgrid2{grid-template-columns:1fr 1fr}
+    .bar h1 small,.sync{display:none}
+    nav{margin-left:0;order:3;flex-basis:100%}
+    .tblwrap{overflow-x:auto}
+    .tblwrap table{min-width:640px}
+  }
+</style>
+</head>
+<body class="locked">
+<header>
+  <div class="bar">
+    <h1>Калкулатор<small>металообработка</small></h1>
+    <nav>
+      <button data-tab="calc" class="on">Калкулация</button>
+      <button data-tab="arch">Архив</button>
+      <button data-tab="cfg">Настройки</button>
+    </nav>
+    <span class="sync" id="sync">Зареждане…</span>
+    <button class="ghost" id="logoutBtn" title="Изход от това устройство">Изход</button>
+    <button class="ghost" id="newBtn">Нова</button>
+    <button class="primary" id="saveBtn">Запази</button>
+  </div>
+</header>
+
+<main>
+<!-- ================= КАЛКУЛАЦИЯ ================= -->
+<section class="view on" id="v-calc">
+ <div class="layout">
+  <div class="col">
+    <section class="card">
+      <h2>Детайл<span class="sp"></span><span class="state" id="state">Нова</span></h2>
+      <div class="grid g6">
+        <div><label>№ калкулация</label><input data-c="no"></div>
+        <div><label>Дата</label><input data-c="date" placeholder="дд.мм.гггг"></div>
+        <div><label>Клиент</label><input data-c="client" list="clientList"></div>
+        <div><label>Детайл / наименование</label><input data-c="part" placeholder="напр. Фланец Ø80"></div>
+        <div><label>Чертеж №</label><input data-c="drawing"></div>
+      </div>
+      <datalist id="clientList"></datalist>
+      <div class="grid g5" style="margin-top:10px">
+        <div><label>Количество (бр.)</label><input class="n" data-c="qty" inputmode="decimal"></div>
+        <div><label>Печалба %</label><input class="n" data-c="profit" inputmode="decimal" id="profitIn"></div>
+        <div><label>Изпращане (€)</label><input class="n" data-c="ship" inputmode="decimal" placeholder="0"></div>
+        <div><label>ДДС %</label><input class="n" data-c="vat" inputmode="decimal" id="vatIn"></div>
+        <div style="display:flex;align-items:end;padding-bottom:6px"><label class="chk"><input type="checkbox" data-c="matSeparate">Материалът отделно в офертата</label></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Заготовки<span class="tag">тегло и рязане се смятат от размерите – попълни поле само ако искаш да го зададеш ръчно</span></h2>
+      <div id="blanks"></div>
+      <button class="addrow" id="addBlank" type="button">+ Добави заготовка</button>
+    </section>
+
+    <section class="card">
+      <h2>Машинни операции<span class="tag">настройката се брои веднъж за поръчката, цикълът – за всеки брой</span></h2>
+      <div class="tblwrap"><table>
+        <thead><tr><th>Оп</th><th>Описание</th><th style="width:190px">Машина</th><th class="r" style="width:100px">Настройка мин</th><th class="r" style="width:100px">Цикъл мин/бр.</th><th class="r" style="width:80px">€/ч</th><th class="r" style="width:90px">Сума €</th><th></th></tr></thead>
+        <tbody id="ops"></tbody>
+      </table></div>
+      <button class="addrow" id="addOp" type="button">+ Добави операция</button>
+    </section>
+
+    <section class="card">
+      <h2>Програмиране и ръчен труд<span class="tag" id="laborTag"></span></h2>
+      <div class="grid g4">
+        <div><label>Програмиране CAD (мин)</label><input class="n" data-c="cad" inputmode="decimal" placeholder="0"></div>
+        <div><label>Програмиране CAM (мин)</label><input class="n" data-c="cam" inputmode="decimal" placeholder="0"></div>
+        <div><label>Ръчен труд (мин/бр.)</label><input class="n" data-c="manPc" inputmode="decimal" placeholder="0" title="Почистване на ръбове, контрол, маркиране – за всеки брой"></div>
+        <div><label>Ръчен труд (мин за поръчката)</label><input class="n" data-c="manBatch" inputmode="decimal" placeholder="0" title="Опаковане, подготовка – веднъж"></div>
+      </div>
+      <div class="hint">CAD/CAM и ръчният труд за поръчката се броят веднъж, а ръчният труд на брой се умножава по количеството.</div>
+    </section>
+
+    <section class="card">
+      <h2>Външни услуги<span class="tag" id="extTag"></span></h2>
+      <div class="tblwrap"><table>
+        <thead><tr><th>№</th><th>Описание (анодиране, термообработка, покритие…)</th><th class="r" style="width:110px">€ / бр.</th><th class="r" style="width:120px">€ за поръчката</th><th class="r" style="width:90px">Сума €</th><th></th></tr></thead>
+        <tbody id="ext"></tbody>
+      </table></div>
+      <button class="addrow" id="addExt" type="button">+ Добави услуга</button>
+    </section>
+
+    <section class="card">
+      <h2>Бележки</h2>
+      <textarea data-c="notes" rows="2" placeholder="Вътрешни бележки към калкулацията"></textarea>
+    </section>
+  </div>
+
+  <!-- резултати -->
+  <aside class="side">
+    <div class="big">
+      <div class="lbl">Цена за 1 бр. (без ДДС)</div>
+      <div class="val" id="rPc">0.00 €</div>
+      <div class="row"><span id="rQtyLbl">Общо за 1 бр.</span><b id="rTot">0.00 €</b></div>
+      <div class="row"><span id="rVatLbl">ДДС 20%</span><b id="rVat">0.00 €</b></div>
+      <div class="row"><span>Общо с ДДС</span><b id="rWith">0.00 €</b></div>
+    </div>
+
+    <section class="card offer">
+      <h2>За офертата</h2>
+      <div class="line"><span>Изработка / бр.</span><b id="oPc">0.00</b><button class="small" data-copy="pc">Копирай</button></div>
+      <div class="line" id="oMatLine"><span>Материал (общо за реда)</span><b id="oMat">0.00</b><button class="small" data-copy="mat">Копирай</button></div>
+      <div class="btns"><button class="small" data-copy="row">Копирай целия ред</button><button class="small" data-copy="text">Копирай като текст</button></div>
+      <div class="hint" id="oHint"></div>
+    </section>
+
+    <div class="warns" id="warns" hidden></div>
+
+    <section class="card">
+      <h2>Разбивка</h2>
+      <table class="bd"><thead><tr><th></th><th class="r">Поръчка €</th><th class="r">На бр. €</th><th class="r">%</th></tr></thead><tbody id="bd"></tbody></table>
+      <div class="meta" id="meta"></div>
+    </section>
+
+    <section class="card">
+      <h2>Ценови нива по количество</h2>
+      <table class="breaks"><thead><tr><th>Количество</th><th class="r">Цена / бр.</th><th class="r">Общо €</th></tr></thead><tbody id="breaks"></tbody></table>
+      <div class="hint">Тук се вижда как настройката и програмирането се разпределят върху партидата. Нивата се сменят от Настройки.</div>
+    </section>
+  </aside>
+ </div>
+</section>
+
+<!-- ================= АРХИВ ================= -->
+<section class="view" id="v-arch">
+  <section class="card">
+    <h2>Запазени калкулации<span class="sp"></span><span class="tag" id="archCount"></span></h2>
+    <div class="toolbar" style="margin-bottom:10px"><input id="archQ" placeholder="Търси по клиент, детайл, чертеж или №…" style="max-width:420px"></div>
+    <div class="tblwrap"><table>
+      <thead><tr><th>№</th><th>Дата</th><th>Клиент</th><th>Детайл</th><th>Чертеж</th><th class="r">Кол.</th><th class="r">Цена/бр. €</th><th class="r">Общо €</th><th></th></tr></thead>
+      <tbody id="arch"></tbody>
+    </table></div>
+  </section>
+</section>
+
+<!-- ================= НАСТРОЙКИ ================= -->
+<section class="view" id="v-cfg">
+  <div class="col">
+    <section class="card">
+      <h2>Машини<span class="tag">амортизация и обслужване се добавят към часовата ставка</span></h2>
+      <div class="tblwrap"><table>
+        <thead><tr><th>Машина</th><th class="r" style="width:130px">€/ч без доп. разходи</th><th class="r" style="width:130px">Амортизация и обсл. %</th><th class="r" style="width:110px">€/ч крайна</th><th class="r" style="width:110px">(лв/ч)</th><th></th></tr></thead>
+        <tbody id="mach"></tbody>
+      </table></div>
+      <button class="addrow" id="addMach" type="button">+ Добави машина</button>
+      <div class="grid" style="grid-template-columns:260px;margin-top:12px"><div><label>Машина за рязане на заготовки</label><select id="sawMach"></select></div></div>
+    </section>
+
+    <section class="card">
+      <h2>Труд</h2>
+      <div class="sgrid">
+        <div><label>Програмиране CAD (€/ч)</label><input class="n" data-s="cadRate" inputmode="decimal"></div>
+        <div><label>Програмиране CAM (€/ч)</label><input class="n" data-s="camRate" inputmode="decimal"></div>
+        <div><label>Ръчен труд (€/ч)</label><input class="n" data-s="manRate" inputmode="decimal"></div>
+        <div><label>Доп. разходи върху труд %</label><input class="n" data-s="laborOH" inputmode="decimal"></div>
+      </div>
+      <div class="note" id="laborNote"></div>
+    </section>
+
+    <section class="card">
+      <h2>Надценки, ДДС и закръгляне</h2>
+      <div class="sgrid">
+        <div><label>Доп. разходи върху материали %</label><input class="n" data-s="matMarkup" inputmode="decimal"></div>
+        <div><label>Надценка външни услуги %</label><input class="n" data-s="extMarkup" inputmode="decimal"></div>
+        <div><label>Печалба по подразбиране %</label><input class="n" data-s="profit" inputmode="decimal"></div>
+        <div><label>ДДС %</label><input class="n" data-s="vat" inputmode="decimal"></div>
+        <div><label>Припуск за рязане (мм към дълж.)</label><input class="n" data-s="kerf" inputmode="decimal"></div>
+        <div><label>Закръгляне на цена/бр. нагоре</label><select data-s="round"><option value="0">до стотинка (0.01)</option><option value="0.1">до 0.10 €</option><option value="0.5">до 0.50 €</option><option value="1">до 1.00 €</option></select></div>
+        <div><label>Ценови нива (бр.)</label><input data-s="breaks" placeholder="1, 5, 10, 25, 50, 100"></div>
+        <div><label>Следващ № калкулация</label><input class="n" data-s="nextNo" inputmode="numeric"></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Материали<span class="tag">цените са примерни – сверявай ги с доставчика си</span></h2>
+      <div class="tblwrap"><table>
+        <thead><tr><th>Материал</th><th class="r" style="width:120px">Плътност г/см³</th><th class="r" style="width:110px">€ / кг</th><th class="r" style="width:90px">(лв/кг)</th><th class="r" style="width:130px">Рязане мин/мм Ø</th><th></th></tr></thead>
+        <tbody id="mats"></tbody>
+      </table></div>
+      <button class="addrow" id="addMat" type="button">+ Добави материал</button>
+      <div class="hint">Времето за рязане = коефициент × диаметър (при профилите се взима диаметър със същото сечение). Според твоя Excel 0,04 мин/мм означава Ø50 за 2 мин.</div>
+    </section>
+
+    <div id="ghCard" hidden><div id="ghForm"></div><div id="ghOn"><span id="ghWhere"></span><span id="ghStatus"></span><input id="ghOwner"><input id="ghRepo"><input id="ghPath"><input id="ghToken"><button id="ghConnect"></button><button id="ghNow"></button><button id="ghOff"></button></div></div>
+    <section class="card">
+      <h2>Данни</h2>
+      <div class="toolbar">
+        <button class="small" id="expBtn">Изтегли резервно копие (.json)</button>
+        <label class="small" style="display:inline-block;margin:0;cursor:pointer;color:var(--dark);font-size:13px">Зареди от резервно копие<input type="file" id="impFile" accept=".json,application/json" hidden></label>
+        <span class="sp"></span>
+        <button class="small warn" id="resetBtn">Върни настройките по подразбиране</button>
+      </div>
+      <div class="note" id="storeNote"></div>
+    </section>
+  </div>
+</section>
+</main>
+
+<div id="login">
+  <div class="lbox">
+    <h2>Калкулатор</h2><p>металообработка</p>
+    <div class="lmsg" id="lgMsg" hidden></div>
+    <div id="lgWait"><p>Зареждане…</p></div>
+    <form id="lgForm" hidden autocomplete="on">
+      <input type="text" name="username" value="kalkulator" autocomplete="username" hidden>
+      <div><label for="lgPw">Парола</label><input id="lgPw" type="password" autocomplete="current-password" required></div>
+      <button class="primary" id="lgBtn" type="submit">Вход</button>
+      <button class="link" id="lgNewKey" type="button">Нов ключ от GitHub (при изтекъл ключ)</button>
+    </form>
+    <form id="suForm" hidden autocomplete="off">
+      <p style="margin:0">Първоначална настройка – прави се веднъж. После на всички устройства влизате само с паролата.</p>
+      <div><label for="suPw">Парола за вход</label><input id="suPw" type="password" autocomplete="new-password" required></div>
+      <div><label for="suPw2">Повторете паролата</label><input id="suPw2" type="password" autocomplete="new-password" required></div>
+      <div><label for="suTok">Ключ от GitHub</label><input id="suTok" type="password" autocomplete="off" placeholder="github_pat_…" required></div>
+      <button class="primary" id="suBtn" type="submit">Запази и влез</button>
+      <button class="link" id="lgBack" type="button">Назад</button>
+    </form>
+  </div>
+</div>
+<div class="modal" id="modal"><div class="box"><h3 style="margin:0 0 8px;font-size:15px" id="mTitle"></h3><div id="mBody"></div><div class="toolbar" style="margin-top:12px;justify-content:flex-end" id="mBtns"></div></div></div>
+<div class="msg" id="msg" role="status"></div>
+
+<script>
+/*ENGINE*/
+</script>
+<script>
+/*APP*/
+</script>
+</body>
+</html>

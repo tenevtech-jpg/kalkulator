@@ -113,6 +113,16 @@
   .modal .box{background:#fff;border-radius:12px;padding:18px;max-width:560px;width:100%}
   .modal textarea{height:120px;font-family:ui-monospace,Consolas,monospace;font-size:12px}
   .empty{color:var(--grey);text-align:center;padding:24px}
+  body.locked{overflow:hidden}
+  #login[hidden],#login [hidden]{display:none!important}
+  #login{position:fixed;inset:0;z-index:100;background:var(--dark);display:flex;align-items:center;justify-content:center;padding:16px}
+  #login .lbox{background:#fff;border-radius:14px;padding:26px 24px;width:100%;max-width:380px;box-shadow:0 10px 40px rgba(0,0,0,.3)}
+  #login h2{margin:0 0 4px;font-size:20px}
+  #login p{margin:0 0 16px;color:var(--grey);font-size:13px}
+  #login form{display:grid;gap:10px}
+  #login button.primary{padding:10px;font-size:15px}
+  #login .lmsg{background:#fdf3f2;color:var(--err);border-radius:8px;padding:8px 10px;font-size:13px;margin-bottom:10px}
+  #login .link{background:none;border:none;color:var(--acc);font-weight:500;padding:4px 0;font-size:13px;justify-self:start}
   @media (max-width:1100px){ .layout{grid-template-columns:1fr} .side{position:static} }
   @media (max-width:760px){
     .g6,.g4,.g5,.sgrid{grid-template-columns:1fr 1fr}
@@ -124,7 +134,7 @@
   }
 </style>
 </head>
-<body>
+<body class="locked">
 <header>
   <div class="bar">
     <h1>Калкулатор<small>металообработка</small></h1>
@@ -134,6 +144,7 @@
       <button data-tab="cfg">Настройки</button>
     </nav>
     <span class="sync" id="sync">Зареждане…</span>
+    <button class="ghost" id="logoutBtn" title="Изход от това устройство">Изход</button>
     <button class="ghost" id="newBtn">Нова</button>
     <button class="primary" id="saveBtn">Запази</button>
   </div>
@@ -299,19 +310,7 @@
       <div class="hint">Времето за рязане = коефициент × диаметър (при профилите се взима диаметър със същото сечение). Според твоя Excel 0,04 мин/мм означава Ø50 за 2 мин.</div>
     </section>
 
-    <section class="card" id="ghCard">
-      <h2>Общ файл за всички устройства</h2>
-      <div id="ghForm">
-        <input type="hidden" id="ghOwner" value="tenevtech-jpg"><input type="hidden" id="ghRepo" value="kalkulator-danni"><input type="hidden" id="ghPath" value="data/kalkulacii.json">
-        <div class="toolbar"><input id="ghToken" type="password" autocomplete="off" placeholder="Постави ключа (github_pat_…)" style="max-width:420px"><button class="primary" id="ghConnect" type="button">Свържи</button></div>
-        <div class="hint">Всички устройства четат и пишат в един файл. Ключът се поставя веднъж на всяко устройство.</div>
-      </div>
-      <div id="ghOn" hidden>
-        <div class="toolbar"><span>✓ Свързано – данните са общи за всички устройства</span><span class="sp"></span><button class="small" id="ghNow" type="button">Обнови сега</button><button class="small" id="ghOff" type="button">Изключи</button></div>
-        <div class="hint" id="ghStatus"></div><span id="ghWhere" hidden></span>
-      </div>
-    </section>
-
+    <div id="ghCard" hidden><div id="ghForm"></div><div id="ghOn"><span id="ghWhere"></span><span id="ghStatus"></span><input id="ghOwner"><input id="ghRepo"><input id="ghPath"><input id="ghToken"><button id="ghConnect"></button><button id="ghNow"></button><button id="ghOff"></button></div></div>
     <section class="card">
       <h2>Данни</h2>
       <div class="toolbar">
@@ -326,6 +325,27 @@
 </section>
 </main>
 
+<div id="login">
+  <div class="lbox">
+    <h2>Калкулатор</h2><p>металообработка</p>
+    <div class="lmsg" id="lgMsg" hidden></div>
+    <div id="lgWait"><p>Зареждане…</p></div>
+    <form id="lgForm" hidden autocomplete="on">
+      <input type="text" name="username" value="kalkulator" autocomplete="username" hidden>
+      <div><label for="lgPw">Парола</label><input id="lgPw" type="password" autocomplete="current-password" required></div>
+      <button class="primary" id="lgBtn" type="submit">Вход</button>
+      <button class="link" id="lgNewKey" type="button">Нов ключ от GitHub (при изтекъл ключ)</button>
+    </form>
+    <form id="suForm" hidden autocomplete="off">
+      <p style="margin:0">Първоначална настройка – прави се веднъж. После на всички устройства влизате само с паролата.</p>
+      <div><label for="suPw">Парола за вход</label><input id="suPw" type="password" autocomplete="new-password" required></div>
+      <div><label for="suPw2">Повторете паролата</label><input id="suPw2" type="password" autocomplete="new-password" required></div>
+      <div><label for="suTok">Ключ от GitHub</label><input id="suTok" type="password" autocomplete="off" placeholder="github_pat_…" required></div>
+      <button class="primary" id="suBtn" type="submit">Запази и влез</button>
+      <button class="link" id="lgBack" type="button">Назад</button>
+    </form>
+  </div>
+</div>
 <div class="modal" id="modal"><div class="box"><h3 style="margin:0 0 8px;font-size:15px" id="mTitle"></h3><div id="mBody"></div><div class="toolbar" style="margin-top:12px;justify-content:flex-end" id="mBtns"></div></div></div>
 <div class="msg" id="msg" role="status"></div>
 
@@ -948,7 +968,7 @@ const GH = (() => {
   const dec = b64 => new TextDecoder().decode(Uint8Array.from(atob(String(b64).replace(/\s/g, "")), ch => ch.charCodeAt(0)));
   const httpErr = (r, where) => {
     const m = { 401: "Токенът е невалиден или е изтекъл", 403: "Токенът няма право за запис (нужно е Contents: Read and write)", 404: "Хранилището или файлът не са намерени – провери името и до кои хранилища има достъп токенът" }[r.status];
-    return new Error(m || `GitHub върна грешка ${r.status}${where ? " (" + where + ")" : ""}`);
+    const er = new Error(m || `GitHub върна грешка ${r.status}${where ? " (" + where + ")" : ""}`); er.status = r.status; return er;
   };
   async function pull() {
     const r = await api(cfg, `/contents/${encPath(cfg.path)}?ref=${encodeURIComponent(cfg.branch)}`);
@@ -992,7 +1012,7 @@ const GH = (() => {
     running = (async () => {
       for (let i = 0; i < 3; i++) {
         try { await once(adopt && i === 0); state = "ok"; last = Date.now(); err = ""; return; }
-        catch (e) { if (e.conflict && i < 2) continue; state = "err"; err = e.message || String(e); return; }
+        catch (e) { if (e.conflict && i < 2) continue; state = "err"; err = e.message || String(e); if (e.status === 401) setTimeout(() => AUTH.expired(), 0); return; }
       }
     })();
     await running; running = null; setSync(); renderCard();
@@ -1044,6 +1064,96 @@ $("ghConnect").onclick = async () => {
 $("ghNow").onclick = () => GH.sync();
 $("ghOff").onclick = () => armed($("ghOff"), "Изключи", () => { GH.disconnect(); toast("Синхронизацията е изключена – данните остават в браузъра"); });
 
+// ---------- Вход с парола (ключът за GitHub е заключен с паролата във vault.json) ----------
+const OWNER = "tenevtech-jpg", SITE_REPO = "kalkulator", DATA_REPO = "kalkulator-danni", DATA_PATH = "data/kalkulacii.json", ITER = 600000;
+const AUTH = (() => {
+  const te = new TextEncoder(), td = new TextDecoder();
+  const b64 = u8 => { let s = ""; u8.forEach(b => s += String.fromCharCode(b)); return btoa(s); };
+  const ub64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+  async function key(pw, salt, iter) {
+    const base = await crypto.subtle.importKey("raw", te.encode(pw), "PBKDF2", false, ["deriveKey"]);
+    return crypto.subtle.deriveKey({ name: "PBKDF2", salt, iterations: iter, hash: "SHA-256" }, base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+  }
+  async function seal(pw, token) {
+    const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+    const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await key(pw, salt, ITER), te.encode(token)));
+    return { v: 1, kdf: "PBKDF2-SHA256", iter: ITER, salt: b64(salt), iv: b64(iv), ct: b64(ct) };
+  }
+  async function open(pw, v) {
+    try { return td.decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: ub64(v.iv) }, await key(pw, ub64(v.salt), v.iter || ITER), ub64(v.ct))); }
+    catch (e) { return null; }
+  }
+  async function loadVault() {
+    const urls = [`https://raw.githubusercontent.com/${OWNER}/${SITE_REPO}/main/vault.json?t=${Date.now()}`, `vault.json?t=${Date.now()}`];
+    let reached = false;
+    for (const u of urls) {
+      try { const r = await fetch(u, { cache: "no-store" }); reached = true; if (r.ok) { const j = await r.json(); if (j && j.ct) return j; } } catch (e) {}
+    }
+    if (!reached) throw new Error("offline");
+    return null;
+  }
+  const gh = (token, p, opt = {}) => fetch(`https://api.github.com/repos/${OWNER}/${p}`, { ...opt, cache: "no-store",
+    headers: { Accept: "application/vnd.github+json", Authorization: "Bearer " + token, "X-GitHub-Api-Version": "2022-11-28", ...(opt.body ? { "Content-Type": "application/json" } : {}) } });
+  async function writeVault(token, vault) {
+    const path = `${SITE_REPO}/contents/vault.json`;
+    const cur = await gh(token, path + "?ref=main");
+    const sha = cur.ok ? (await cur.json()).sha : undefined;
+    const content = btoa(JSON.stringify(vault, null, 1));
+    const r = await gh(token, path, { method: "PUT", body: JSON.stringify({ message: "Калкулатор: заключен ключ за вход", content, branch: "main", ...(sha ? { sha } : {}) }) });
+    if (!r.ok) throw new Error(r.status === 403 || r.status === 404 ? "Ключът няма право за запис в хранилището „kalkulator“ – добави и него към ключа" : "GitHub върна грешка " + r.status);
+  }
+  let vault = null, busy = false;
+  const ov = () => $("login");
+  function show(view, msg) {
+    ov().hidden = false; document.body.classList.add("locked");
+    const map = { lgLogin: "lgForm", lgSetup: "suForm", lgWait: "lgWait" };
+    Object.entries(map).forEach(([k, id]) => $(id).hidden = k !== view);
+    $("lgMsg").textContent = msg || ""; $("lgMsg").hidden = !msg;
+    const f = view === "lgLogin" ? $("lgPw") : view === "lgSetup" ? $("suPw") : null; if (f) setTimeout(() => f.focus(), 50);
+  }
+  function hide() { ov().hidden = true; document.body.classList.remove("locked"); }
+  async function enter(token) {
+    await GH.connect({ owner: OWNER, repo: DATA_REPO, path: DATA_PATH, token, branch: "main" });
+    hide(); setSync(); toast("Влязохте – данните са заредени");
+  }
+  async function start() {
+    if (GH.cfg) { hide(); GH.sync(); return; }
+    show("lgWait");
+    try { vault = await loadVault(); } catch (e) { show("lgWait", "Няма връзка с интернет – опитайте отново след малко."); setTimeout(start, 8000); return; }
+    show(vault ? "lgLogin" : "lgSetup");
+  }
+  $("lgForm").onsubmit = async e => {
+    e.preventDefault(); if (busy) return; busy = true; const b = $("lgBtn"); b.disabled = true; b.textContent = "Проверка…";
+    try {
+      const token = await open($("lgPw").value, vault);
+      if (!token) { show("lgLogin", "Грешна парола"); $("lgPw").select(); return; }
+      await enter(token); $("lgPw").value = "";
+    } catch (x) { show("lgLogin", x.status === 401 ? "Ключът в GitHub е изтекъл – натиснете „Нов ключ“ отдолу." : (x.message || String(x))); }
+    finally { busy = false; b.disabled = false; b.textContent = "Вход"; }
+  };
+  $("suForm").onsubmit = async e => {
+    e.preventDefault(); if (busy) return;
+    const pw = $("suPw").value, pw2 = $("suPw2").value, token = $("suTok").value.trim();
+    if (pw.length < 6) { show("lgSetup", "Паролата трябва да е поне 6 знака"); return; }
+    if (pw !== pw2) { show("lgSetup", "Паролите не съвпадат"); return; }
+    if (!/^(github_pat_|ghp_)/.test(token)) { show("lgSetup", "Постави ключа от GitHub (започва с github_pat_)"); return; }
+    busy = true; const b = $("suBtn"); b.disabled = true; b.textContent = "Настройване…";
+    try {
+      await enter(token);                         // проверява достъпа до данните
+      await writeVault(token, await seal(pw, token));
+      ["suPw", "suPw2", "suTok"].forEach(id => $(id).value = "");
+      toast("Готово – на другите устройства влизате само с паролата", 5000);
+    } catch (x) { GH.disconnect(); show("lgSetup", x.message || String(x)); }
+    finally { busy = false; b.disabled = false; b.textContent = "Запази и влез"; }
+  };
+  $("lgNewKey").onclick = () => show("lgSetup", "Въведете паролата и нов ключ от GitHub.");
+  $("lgBack").onclick = () => show(vault ? "lgLogin" : "lgSetup");
+  function logout() { GH.disconnect(); LS.set("gh", null); start(); }
+  function expired() { GH.disconnect(); vault = null; start().then(() => { if (!$("lgForm").hidden) $("lgMsg").hidden = false, $("lgMsg").textContent = "Ключът за GitHub е изтекъл или е отменен – влезте с „Нов ключ“."; }); }
+  return { start, logout, expired };
+})();
+$("logoutBtn").onclick = () => armed($("logoutBtn"), "Изход", () => AUTH.logout());
+
 // ---------- Облачно хранилище (db) ----------
 (async () => {
   if (!window.claude?.use) { mode = "local"; setSync(); return; }
@@ -1072,7 +1182,7 @@ $("ghOff").onclick = () => armed($("ghOff"), "Изключи", () => { GH.discon
 
 // ---------- Старт ----------
 renderSettings(); renderCalc(); setSync(); renderCard();
-if (GH.cfg) GH.sync();
+AUTH.start();
 
 </script>
 </body>

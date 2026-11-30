@@ -300,20 +300,15 @@
     </section>
 
     <section class="card" id="ghCard">
-      <h2>Синхронизация между устройства (GitHub)<span class="tag">данните се пазят в твое частно хранилище</span></h2>
+      <h2>Общ файл за всички устройства</h2>
       <div id="ghForm">
-        <div class="sgrid">
-          <div><label>GitHub потребител</label><input id="ghOwner" autocomplete="off" value="tenevtech-jpg"></div>
-          <div><label>Частно хранилище за данните</label><input id="ghRepo" autocomplete="off" value="kalkulator-danni"></div>
-          <div><label>Файл</label><input id="ghPath" autocomplete="off" value="data/kalkulacii.json"></div>
-          <div><label>Токен (fine-grained)</label><input id="ghToken" type="password" autocomplete="off" placeholder="github_pat_…"></div>
-        </div>
-        <div class="toolbar" style="margin-top:10px"><button class="primary" id="ghConnect" type="button">Свържи</button></div>
-        <div class="note">Токенът се пази само в този браузър. Направи го от GitHub → Settings → Developer settings → Fine-grained tokens. Дай му достъп само до хранилището с данните и право <b>Contents: Read and write</b>. Хранилището трябва да е <b>Private</b>. На всяко устройство се свързваш веднъж.</div>
+        <input type="hidden" id="ghOwner" value="tenevtech-jpg"><input type="hidden" id="ghRepo" value="kalkulator-danni"><input type="hidden" id="ghPath" value="data/kalkulacii.json">
+        <div class="toolbar"><input id="ghToken" type="password" autocomplete="off" placeholder="Постави ключа (github_pat_…)" style="max-width:420px"><button class="primary" id="ghConnect" type="button">Свържи</button></div>
+        <div class="hint">Всички устройства четат и пишат в един файл. Ключът се поставя веднъж на всяко устройство.</div>
       </div>
       <div id="ghOn" hidden>
-        <div class="toolbar"><span>Свързано с <b id="ghWhere"></b></span><span class="sp"></span><button class="small" id="ghNow" type="button">Синхронизирай сега</button><button class="small" id="ghOff" type="button">Изключи</button></div>
-        <div class="hint" id="ghStatus"></div>
+        <div class="toolbar"><span>✓ Свързано – данните са общи за всички устройства</span><span class="sp"></span><button class="small" id="ghNow" type="button">Обнови сега</button><button class="small" id="ghOff" type="button">Изключи</button></div>
+        <div class="hint" id="ghStatus"></div><span id="ghWhere" hidden></span>
       </div>
     </section>
 
@@ -609,8 +604,8 @@ function setSync() {
   else el.textContent = "Само в този браузър";
   $("storeNote").textContent = mode === "db"
     ? "Настройките и архивът се пазят към приложението и се виждат от всяко устройство, на което го отвориш. Ако го споделиш с колега, той вижда същите калкулации. Работната калкулация се пази и в браузъра до „Запази“."
-    : GH.cfg ? "Данните се пазят в този браузър и се синхронизират с частното ти GitHub хранилище при всяко „Запази“, при отваряне и при връщане към страницата."
-    : "Данните се пазят само в този браузър. За работа от няколко устройства включи синхронизацията с GitHub по-горе или пренасяй резервното копие.";
+    : GH.cfg ? "Калкулациите и настройките са в общия файл и се обновяват при „Запази“, при отваряне и при връщане към страницата."
+    : "Докато не поставиш ключа по-горе, данните стоят само в този браузър.";
 }
 
 // ---------- Табове ----------
@@ -1008,7 +1003,7 @@ const GH = (() => {
   function label() {
     if (state === "busy") return "Синхронизиране…";
     if (state === "err") return "⚠ Синхронизацията спря";
-    if (state === "ok") return "GitHub ✓ <b>" + new Date(last).toTimeString().slice(0, 5) + "</b>";
+    if (state === "ok") return "Общ файл ✓ <b>" + new Date(last).toTimeString().slice(0, 5) + "</b>";
     return "GitHub";
   }
   async function connect(c) {
@@ -1040,9 +1035,9 @@ function renderCard() {
 }
 $("ghConnect").onclick = async () => {
   const c = { owner: $("ghOwner").value.trim(), repo: $("ghRepo").value.trim(), token: $("ghToken").value.trim(), path: $("ghPath").value.trim() || "data/kalkulacii.json" };
-  if (!c.owner || !c.repo || !c.token) { toast("Попълни потребител, хранилище и токен"); return; }
+  if (!c.token) { toast("Постави ключа"); return; }
   const b = $("ghConnect"); b.disabled = true; b.textContent = "Свързване…";
-  try { await GH.connect(c); $("ghToken").value = ""; toast("Свързано – данните се синхронизират"); }
+  try { await GH.connect(c); $("ghToken").value = ""; toast("Свързано – данните са общи"); }
   catch (e) { toast(e.message || String(e), 7000); }
   finally { b.disabled = false; b.textContent = "Свържи"; renderCard(); }
 };

@@ -94,6 +94,13 @@
   .offer .line b{font-size:16px;font-variant-numeric:tabular-nums}
   .offer .line span{color:var(--grey);font-size:13px}
   .offer .btns{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+  .offer .btns .primary{flex:1}
+  .cart{margin-top:12px;border-top:2px solid var(--line);padding-top:8px}
+  .cartHead{font-size:12px;font-weight:600;color:var(--grey);text-transform:uppercase;letter-spacing:.04em;margin-bottom:4px}
+  .cartHead span:last-child{text-transform:none;font-weight:400;margin-left:6px}
+  .cartT{width:100%;border-collapse:collapse;font-size:13px}
+  .cartT td{padding:4px 2px;border-bottom:1px solid #eef0f0;vertical-align:top}
+  .cartT td.r{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
   .warns{background:var(--warnbg);color:var(--warn);border-radius:10px;padding:10px 14px;font-size:13px}
   .warns ul{margin:4px 0 0;padding-left:18px}
   .breaks td,.breaks th{font-variant-numeric:tabular-nums}
@@ -231,6 +238,13 @@
       <div class="line" id="oMatLine"><span>Материал (общо за реда)</span><b id="oMat">0.00</b><button class="small" data-copy="mat">Копирай</button></div>
       <div class="btns"><button class="small" data-copy="row">Копирай целия ред</button><button class="small" data-copy="text">Копирай като текст</button></div>
       <div class="hint" id="oHint"></div>
+      <div class="btns"><button class="primary" id="cartAdd" type="button">+ Добави към офертата</button></div>
+      <div class="cart" id="cart" hidden>
+        <div class="cartHead">За офертата (<span id="cartN">0</span>)<span id="cartClient"></span></div>
+        <table class="cartT"><tbody id="cartRows"></tbody></table>
+        <div class="btns"><button class="small" id="cartCopy" type="button">Копирай отново</button><button class="small" id="cartClear" type="button">Изчисти списъка</button></div>
+        <div class="hint">Копирано е. В „Оферти“ натисни „Вмъкни от калкулатора“ (или Ctrl+V).</div>
+      </div>
     </section>
 
     <div class="warns" id="warns" hidden></div>
@@ -812,6 +826,42 @@ document.querySelectorAll("[data-copy]").forEach(b => b.onclick = () => {
   else if (k === "row") copy([offerDesc(), "бр.", r.Q, f2(r.offerPc), C.matSeparate ? f2(r.offerMat) : ""].join("\t"), "Редът");
   else copy(`${offerDesc()} – ${r.Q} бр.\nИзработка: ${dec(r.offerPc)} €/бр.${C.matSeparate ? `\nМатериал: ${dec(r.offerMat)} €` : ""}\nОбщо без ДДС: ${dec(r.offerTotal)} €\nС ДДС ${r.vatRate}%: ${dec(r.withVat)} €`, "Текстът");
 });
+
+// ---------- Кошница за офертата (прехвърляне към приложението „Оферти“) ----------
+// Пакетът се копира като текст: първи ред OFFER_MARK, после JSON. „Оферти“ го разпознава при вмъкване.
+const OFFER_MARK = "[КАЛКУЛАТОР→ОФЕРТА v1]";
+let CART = LS.get("offerCart", []);
+function cartText() {
+  const client = CART.map(x => x.client).find(Boolean) || "";
+  return OFFER_MARK + "\n" + JSON.stringify({ v: 1, client, items: CART.map(({ calcId, calcNo, desc, unit, qty, pc, mat, total }) => ({ calcId, calcNo, desc, unit, qty, pc, mat, total })) });
+}
+function renderCart() {
+  $("cart").hidden = !CART.length; $("cartN").textContent = CART.length;
+  const cls = [...new Set(CART.map(x => (x.client || "").trim()).filter(Boolean))];
+  $("cartClient").textContent = cls.length ? "· " + cls.join(", ") : "";
+  $("cartRows").innerHTML = CART.map((x, i) => `<tr><td>${esc(x.desc)}<br><small>№ ${esc(x.calcNo)} · ${x.qty} бр. × ${fmt(x.pc)}${x.mat ? ` + мат. ${fmt(x.mat)}` : ""}</small></td><td class="r"><b>${fmt(x.total)}</b></td><td class="r"><button class="ib del" data-i="${i}" title="Махни от списъка">✕</button></td></tr>`).join("");
+  $("cartRows").querySelectorAll("[data-i]").forEach(b => b.onclick = () => { CART.splice(+b.dataset.i, 1); LS.set("offerCart", CART); renderCart(); if (CART.length) copy(cartText(), "Списъкът"); });
+}
+$("cartAdd").onclick = async () => {
+  const r = calcAll(C, SX);
+  if (!(r.offerTotal > 0)) { toast("Калкулацията е с нулева цена – няма какво да се добави"); return; }
+  const other = CART.find(x => x.client && C.client && x.client.trim() !== C.client.trim());
+  const go = async () => {
+    if (dirty || !C.savedAt) await saveCalc();   // в офертата влиза само запазена калкулация
+    const item = { calcId: C.id, calcNo: C.no, client: (C.client || "").trim(), desc: offerDesc(), unit: "бр.", qty: r.Q,
+      pc: r.offerPc, mat: C.matSeparate ? r.offerMat : 0, total: r.offerTotal };
+    const i = CART.findIndex(x => x.calcId === C.id);
+    if (i >= 0) CART[i] = item; else CART.push(item);
+    LS.set("offerCart", CART); renderCart();
+    copy(cartText(), i >= 0 ? `Обновено (${CART.length} поз.) – копирано` : `Добавено (${CART.length} поз.) – копирано`);
+  };
+  if (other) modal("Друг клиент", `<p style="margin:0">В списъка има позиции за <b>${esc(other.client)}</b>, а тази калкулация е за <b>${esc(C.client)}</b>.</p>`,
+    [["Отказ", "small", () => {}], ["Изчисти и започни нов списък", "small", () => { CART = []; go(); }], ["Добави все пак", "primary", go]]);
+  else go();
+};
+$("cartCopy").onclick = () => copy(cartText(), "Списъкът");
+$("cartClear").onclick = () => armed($("cartClear"), "Изчисти списъка", () => { CART = []; LS.set("offerCart", CART); renderCart(); toast("Списъкът е изчистен"); });
+renderCart();
 
 // ---------- Нова / Запази ----------
 $("newBtn").onclick = () => {

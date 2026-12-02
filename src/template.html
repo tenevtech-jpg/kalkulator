@@ -94,6 +94,13 @@
   .offer .line b{font-size:16px;font-variant-numeric:tabular-nums}
   .offer .line span{color:var(--grey);font-size:13px}
   .offer .btns{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+  .offer .btns .primary{flex:1}
+  .cart{margin-top:12px;border-top:2px solid var(--line);padding-top:8px}
+  .cartHead{font-size:12px;font-weight:600;color:var(--grey);text-transform:uppercase;letter-spacing:.04em;margin-bottom:4px}
+  .cartHead span:last-child{text-transform:none;font-weight:400;margin-left:6px}
+  .cartT{width:100%;border-collapse:collapse;font-size:13px}
+  .cartT td{padding:4px 2px;border-bottom:1px solid #eef0f0;vertical-align:top}
+  .cartT td.r{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
   .warns{background:var(--warnbg);color:var(--warn);border-radius:10px;padding:10px 14px;font-size:13px}
   .warns ul{margin:4px 0 0;padding-left:18px}
   .breaks td,.breaks th{font-variant-numeric:tabular-nums}
@@ -231,6 +238,13 @@
       <div class="line" id="oMatLine"><span>Материал (общо за реда)</span><b id="oMat">0.00</b><button class="small" data-copy="mat">Копирай</button></div>
       <div class="btns"><button class="small" data-copy="row">Копирай целия ред</button><button class="small" data-copy="text">Копирай като текст</button></div>
       <div class="hint" id="oHint"></div>
+      <div class="btns"><button class="primary" id="cartAdd" type="button">+ Добави към офертата</button></div>
+      <div class="cart" id="cart" hidden>
+        <div class="cartHead">За офертата (<span id="cartN">0</span>)<span id="cartClient"></span></div>
+        <table class="cartT"><tbody id="cartRows"></tbody></table>
+        <div class="btns"><button class="small" id="cartCopy" type="button">Копирай отново</button><button class="small" id="cartClear" type="button">Изчисти списъка</button></div>
+        <div class="hint">Копирано е. В „Оферти“ натисни „Вмъкни от калкулатора“ (или Ctrl+V).</div>
+      </div>
     </section>
 
     <div class="warns" id="warns" hidden></div>

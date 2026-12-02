@@ -333,6 +333,42 @@ document.querySelectorAll("[data-copy]").forEach(b => b.onclick = () => {
   else copy(`${offerDesc()} – ${r.Q} бр.\nИзработка: ${dec(r.offerPc)} €/бр.${C.matSeparate ? `\nМатериал: ${dec(r.offerMat)} €` : ""}\nОбщо без ДДС: ${dec(r.offerTotal)} €\nС ДДС ${r.vatRate}%: ${dec(r.withVat)} €`, "Текстът");
 });
 
+// ---------- Кошница за офертата (прехвърляне към приложението „Оферти“) ----------
+// Пакетът се копира като текст: първи ред OFFER_MARK, после JSON. „Оферти“ го разпознава при вмъкване.
+const OFFER_MARK = "[КАЛКУЛАТОР→ОФЕРТА v1]";
+let CART = LS.get("offerCart", []);
+function cartText() {
+  const client = CART.map(x => x.client).find(Boolean) || "";
+  return OFFER_MARK + "\n" + JSON.stringify({ v: 1, client, items: CART.map(({ calcId, calcNo, desc, unit, qty, pc, mat, total }) => ({ calcId, calcNo, desc, unit, qty, pc, mat, total })) });
+}
+function renderCart() {
+  $("cart").hidden = !CART.length; $("cartN").textContent = CART.length;
+  const cls = [...new Set(CART.map(x => (x.client || "").trim()).filter(Boolean))];
+  $("cartClient").textContent = cls.length ? "· " + cls.join(", ") : "";
+  $("cartRows").innerHTML = CART.map((x, i) => `<tr><td>${esc(x.desc)}<br><small>№ ${esc(x.calcNo)} · ${x.qty} бр. × ${fmt(x.pc)}${x.mat ? ` + мат. ${fmt(x.mat)}` : ""}</small></td><td class="r"><b>${fmt(x.total)}</b></td><td class="r"><button class="ib del" data-i="${i}" title="Махни от списъка">✕</button></td></tr>`).join("");
+  $("cartRows").querySelectorAll("[data-i]").forEach(b => b.onclick = () => { CART.splice(+b.dataset.i, 1); LS.set("offerCart", CART); renderCart(); if (CART.length) copy(cartText(), "Списъкът"); });
+}
+$("cartAdd").onclick = async () => {
+  const r = calcAll(C, SX);
+  if (!(r.offerTotal > 0)) { toast("Калкулацията е с нулева цена – няма какво да се добави"); return; }
+  const other = CART.find(x => x.client && C.client && x.client.trim() !== C.client.trim());
+  const go = async () => {
+    if (dirty || !C.savedAt) await saveCalc();   // в офертата влиза само запазена калкулация
+    const item = { calcId: C.id, calcNo: C.no, client: (C.client || "").trim(), desc: offerDesc(), unit: "бр.", qty: r.Q,
+      pc: r.offerPc, mat: C.matSeparate ? r.offerMat : 0, total: r.offerTotal };
+    const i = CART.findIndex(x => x.calcId === C.id);
+    if (i >= 0) CART[i] = item; else CART.push(item);
+    LS.set("offerCart", CART); renderCart();
+    copy(cartText(), i >= 0 ? `Обновено (${CART.length} поз.) – копирано` : `Добавено (${CART.length} поз.) – копирано`);
+  };
+  if (other) modal("Друг клиент", `<p style="margin:0">В списъка има позиции за <b>${esc(other.client)}</b>, а тази калкулация е за <b>${esc(C.client)}</b>.</p>`,
+    [["Отказ", "small", () => {}], ["Изчисти и започни нов списък", "small", () => { CART = []; go(); }], ["Добави все пак", "primary", go]]);
+  else go();
+};
+$("cartCopy").onclick = () => copy(cartText(), "Списъкът");
+$("cartClear").onclick = () => armed($("cartClear"), "Изчисти списъка", () => { CART = []; LS.set("offerCart", CART); renderCart(); toast("Списъкът е изчистен"); });
+renderCart();
+
 // ---------- Нова / Запази ----------
 $("newBtn").onclick = () => {
   const go = () => { C = freshCalc(); dirty = false; LS.set("dirty", false); LS.set("draft", C); renderCalc(); toast("Нова калкулация № " + C.no); };

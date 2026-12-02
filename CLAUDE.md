@@ -9,7 +9,7 @@
 1. Ако потребителят е пипал файлове в папката на работния плот – първо ги вземи оттам и ги сравни с хранилището.
 2. Променяй само `src/` (template.html, engine.js, app.js). `index.html` НЕ се редактира на ръка.
 3. `python3 build.py` → нов `index.html`.
-4. Тестове: `node tests/test_engine.js "$PWD/src/engine.js"` и `python3 tests/test_login_sync.py` (Playwright, симулиран GitHub).
+4. Тестове: `node tests/test_engine.js "$PWD/src/engine.js"`, `python3 tests/test_login_sync.py` и `python3 tests/test_offer_cart.py ["…/Оферти ИНТЕРПРОМ.html" …]` (Playwright, симулиран GitHub).
 5. `git commit` + `git push` към `main` → Pages публикува сам за ~1 мин.
 6. Запиши същите файлове обратно в папката `kalkulator` на работния плот.
 
@@ -19,4 +19,5 @@
 - Данни: `data/kalkulacii.json` в ЧАСТНОТО хранилище `kalkulator-danni` (настройки + калкулации).
 - `vault.json` (тук) – GitHub ключът, криптиран с паролата (AES-GCM, PBKDF2-SHA256 600 000). Създава се от самия сайт при първоначалната настройка. Не го трий.
 - Паролата НИКОГА не се записва в код или тестове – хранилището е публично.
+- Връзка с „Оферти“ (локални HTML файлове, не са в това хранилище): калкулаторът копира текст `[КАЛКУЛАТОР→ОФЕРТА v1]` + JSON `{v, client, items:[{calcId, calcNo, desc, unit, qty, pc, mat, total}]}`. При промяна на формата обнови и двата файла „Оферти“.
 - Ставките по подразбиране са от Excel-а на потребителя (лист „метал заг.1“), превалутирани по 1,95583.

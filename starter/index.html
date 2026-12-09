@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ново приложение</title>
+<meta name="theme-color" content="#2A2E52">
+<style>
+  /* Същата палитра като калкулатора и офертите */
+  :root{--dark:#2A2E52;--acc:#5F66AE;--grey:#6B7375;--line:#D5D9DA;--soft:#F6F7F7;--bg:#ECEEEE;--err:#B3261E}
+  *{box-sizing:border-box} body{margin:0;font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--dark)}
+  header{position:sticky;top:0;background:var(--dark);color:#fff;border-bottom:3px solid var(--acc)}
+  .bar{max-width:1100px;margin:0 auto;padding:10px 16px;display:flex;gap:10px;align-items:center}
+  .bar h1{font-size:16px;margin:0;flex:1} .st{font-size:12px;color:#B9C0C1}
+  button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid transparent;padding:8px 14px;font-weight:600}
+  .primary{background:var(--acc);color:#fff} .ghost{background:transparent;color:#fff;border-color:#5b6280}
+  main{max-width:1100px;margin:16px auto;padding:0 16px;display:grid;gap:14px}
+  .card{background:#fff;border-radius:12px;padding:16px 18px;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+  .card h2{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--acc);margin:0 0 12px}
+  input{font:inherit;width:100%;padding:7px 9px;border:1px solid var(--line);border-radius:7px}
+  .row{display:grid;grid-template-columns:2fr 1fr auto;gap:10px}
+  table{width:100%;border-collapse:collapse} th{background:var(--dark);color:#fff;text-align:left;padding:8px;font-size:12px}
+  td{padding:7px 8px;border-bottom:1px solid #eef0f0}
+</style>
+</head>
+<body>
+<header><div class="bar"><h1>Ново приложение</h1><span class="st" id="st"></span><button class="ghost" id="out">Изход</button></div></header>
+<main>
+  <section class="card"><h2>Нов запис</h2>
+    <form class="row" id="f"><input id="name" placeholder="Наименование" required><input id="val" placeholder="Стойност"><button class="primary">Запази</button></form>
+  </section>
+  <section class="card"><h2>Записи</h2>
+    <table><thead><tr><th>Наименование</th><th>Стойност</th><th></th></tr></thead><tbody id="list"></tbody></table>
+  </section>
+</main>
+
+<script src="cloud.js"></script>
+<script>
+// ======= ТОВА Е ЕДИНСТВЕНОТО, КОЕТО СЕ ПИШЕ ЗА НОВО ПРИЛОЖЕНИЕ =======
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+function render(data) {
+  document.getElementById("list").innerHTML = data.items.map(it =>
+    `<tr><td>${esc(it.name)}</td><td>${esc(it.val)}</td><td style="text-align:right"><button data-del="${esc(it.id)}">✕</button></td></tr>`).join("")
+    || `<tr><td colspan="3" style="color:var(--grey)">Няма записи</td></tr>`;
+}
+document.getElementById("f").onsubmit = e => {
+  e.preventDefault();
+  Cloud.saveItem({ id: Cloud.newId("r"), name: document.getElementById("name").value, val: document.getElementById("val").value });
+  e.target.reset();
+};
+document.getElementById("list").onclick = e => { const id = e.target.dataset.del; if (id) Cloud.deleteItem(id); };
+document.getElementById("out").onclick = () => Cloud.logout();
+
+Cloud.init({
+  owner: "tenevtech-jpg",
+  siteRepo: "NOVO-PRILOZHENIE",          // публичното хранилище със сайта (тук е vault.json)
+  dataRepo: "NOVO-PRILOZHENIE-danni",    // ЧАСТНОТО хранилище с данните
+  dataPath: "data/zapisi.json",
+  appId: "novo",                         // префикс в localStorage – различен за всяко приложение
+  title: "Ново приложение",
+  defaults: { vat: "20" },               // настройки по подразбиране
+  onChange: data => render(data),
+  onStatus: s => document.getElementById("st").textContent =
+    s.state === "busy" ? "Записване…" : s.state === "err" ? "⚠ " + s.lastErr : s.state === "ok" ? "Записано ✓" : ""
+});
+</script>
+</body>
+</html>
